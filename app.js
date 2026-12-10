@@ -2483,6 +2483,20 @@ document.head.insertAdjacentHTML('beforeend','<style>'+
 '.banner.on{display:flex}'+
 '.banner button{background:#fff;color:#0a6a32;border:0;font-family:inherit;font-weight:800;font-size:13px;padding:6px 11px;border-radius:9px;cursor:pointer}'+
 '.foot{text-align:center;font-size:12px;color:#8b93a3;margin:18px 0 0}'+
+'.secrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px}'+
+'.secrow .back{margin:0}'+
+'.reset{display:inline-flex;align-items:center;gap:5px;background:#fff;border:1px solid #f0c9c4;color:#b3261e;font-family:inherit;font-weight:700;font-size:13px;padding:8px 12px;border-radius:11px;cursor:pointer}'+
+'.reset:active{background:#fdecec}'+
+'.reset[hidden]{display:none}'+
+'.resetbar{display:none;background:#fff;border:1px solid #f0c9c4;border-radius:13px;padding:12px 13px;margin:0 0 12px}'+
+'.resetbar.on{display:block}'+
+'.resetbar p{margin:0 0 10px;font-size:14px;color:#3f1612;font-weight:600;line-height:1.55}'+
+'.resetbar .row{display:flex;gap:8px}'+
+'.resetbar button{flex:1;font-family:inherit;font-weight:800;font-size:14px;padding:10px;border-radius:10px;cursor:pointer;border:0}'+
+'.resetbar .yes{background:#b3261e;color:#fff}'+
+'.resetbar .no{background:#f0f2f7;color:#111827}'+
+'.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:22px;background:#0a6a32;color:#fff;font-size:13.5px;font-weight:700;padding:9px 16px;border-radius:20px;box-shadow:0 6px 18px rgba(6,48,125,.18);opacity:0;pointer-events:none;transition:opacity .25s;z-index:40;white-space:nowrap}'+
+'.toast.on{opacity:1}'+
 '</style>');
 
 /* ============ render ============ */
@@ -2552,11 +2566,19 @@ function renderSec(idx){
  +'<div class="rule"></div>'
  +'</div></div>'
  +'<div class="wrap">'
+ +'<div class="secrow">'
  +'<button class="back" id="back">‹ كل الأقسام</button>'
+ +(p.done?'<button class="reset" id="reset">↺ ابدأ القسم من الأول</button>':'<button class="reset" id="reset" hidden>↺ ابدأ القسم من الأول</button>')
+ +'</div>'
+ +'<div class="resetbar" id="resetbar"><p>هتمسح كل إجابات القسم ده وتبدأ من الأول. متأكد؟</p><div class="row"><button class="yes" id="resetyes">أيوه، امسح</button><button class="no" id="resetno">لا، خليني</button></div></div>'
  +barHTML(p)
  +'<div id="items"></div>'
  +'</div>';
  document.getElementById('back').onclick=()=>{renderHome();window.scrollTo(0,0);};
+ const rBtn=document.getElementById('reset'), rBar=document.getElementById('resetbar');
+ if(rBtn && p.done) rBtn.onclick=()=>{ rBar.classList.add('on'); rBtn.hidden=true; };
+ document.getElementById('resetno').onclick=()=>{ rBar.classList.remove('on'); rBtn.hidden=!p.done; };
+ document.getElementById('resetyes').onclick=()=>{ resetSection(idx); };
  const box=document.getElementById('items');
  box.innerHTML=s.items.map((it,k)=>card(it,s.id,k)).join('');
  wire(s,box);
@@ -2654,6 +2676,25 @@ function updateBar(s){
  const sub=document.querySelector('.top .sub');
  if(sub) sub.textContent='حليت '+ar(p.done)+' من '+ar(p.total);
  if(b) b.style.width=(p.total?(p.done/p.total*100):0)+'%';
+ const rb=document.getElementById('reset');
+ if(rb) rb.hidden=!(p.done>0);
+}
+
+let toastT=null;
+function toast(msg){
+ let el=document.getElementById('toast');
+ if(!el){ document.body.insertAdjacentHTML('beforeend','<div class="toast" id="toast"></div>'); el=document.getElementById('toast'); }
+ el.textContent=msg; el.classList.add('on');
+ clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('on'),2400);
+}
+function resetSection(idx){
+ const s=SECTIONS[idx];
+ const pre=s.id+':';
+ Object.keys(prog).forEach(k=>{ if(k.indexOf(pre)===0) delete prog[k]; });
+ saveProg();
+ renderSec(idx);
+ toast('مسحت القسم — ابدأ من الأول');
+ window.scrollTo(0,0);
 }
 
 function renderRules(){
