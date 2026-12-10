@@ -9,6 +9,13 @@
 </head>
 <body>
 <div id="app"></div>
+<script>
+/* preview only: drop any old service worker and cache from earlier preview builds */
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.unregister();});}).catch(function(){});
+  if(window.caches&&caches.keys){caches.keys().then(function(ks){ks.forEach(function(k){if(k.indexOf('eq-paper')===0)caches.delete(k);});}).catch(function(){});}
+}
+</script>
 <script src="app.js"></script>
 </body>
 </html>
