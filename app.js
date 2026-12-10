@@ -2395,7 +2395,7 @@ const AR='٠١٢٣٤٥٦٧٨٩';
 const ar=n=>String(n);
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const LET=['a','b','c','d','e'];
-const KEY='eq_paper_v1';
+const KEY='eq_paper_preview_v1'; /* preview only - never touches production eq_paper_v1 */
 let prog={};
 try{prog=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(e){prog={};}
 const saveProg=()=>{try{localStorage.setItem(KEY,JSON.stringify(prog));}catch(e){}};
@@ -2576,8 +2576,9 @@ function renderSec(idx){
  +'</div>';
  document.getElementById('back').onclick=()=>{renderHome();window.scrollTo(0,0);};
  const rBtn=document.getElementById('reset'), rBar=document.getElementById('resetbar');
- if(rBtn && p.done) rBtn.onclick=()=>{ rBar.classList.add('on'); rBtn.hidden=true; };
- document.getElementById('resetno').onclick=()=>{ rBar.classList.remove('on'); rBtn.hidden=!p.done; };
+ const hasAns=()=>Object.keys(prog).some(k=>k.indexOf(s.id+':')===0);
+ if(rBtn) rBtn.onclick=()=>{ rBar.classList.add('on'); rBtn.hidden=true; };
+ document.getElementById('resetno').onclick=()=>{ rBar.classList.remove('on'); rBtn.hidden=!hasAns(); };
  document.getElementById('resetyes').onclick=()=>{ resetSection(idx); };
  const box=document.getElementById('items');
  box.innerHTML=s.items.map((it,k)=>card(it,s.id,k)).join('');
@@ -2714,33 +2715,11 @@ function renderRules(){
  document.getElementById('back').onclick=()=>{renderHome();window.scrollTo(0,0);};
 }
 
-/* ============ offline + updates ============ */
-document.body.insertAdjacentHTML('afterbegin','<div class="banner" id="upd"><span>في نسخة جديدة من الموقع</span><button id="updbtn">تحديث</button></div>');
-let swReg=null, waitingWorker=null;
-function showUpdate(w){ waitingWorker=w; document.getElementById('upd').classList.add('on'); }
+/* ============ preview: no service worker, no offline cache ============ */
 if('serviceWorker' in navigator){
  window.addEventListener('load',()=>{
- navigator.serviceWorker.register('sw.js').then(reg=>{
- swReg=reg;
- if(reg.waiting && navigator.serviceWorker.controller) showUpdate(reg.waiting);
- reg.addEventListener('updatefound',()=>{
- const nw=reg.installing;
- if(!nw) return;
- nw.addEventListener('statechange',()=>{
- if(nw.state==='installed' && navigator.serviceWorker.controller) showUpdate(nw);
- });
- });
- document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') reg.update().catch(()=>{}); });
- }).catch(()=>{});
- });
- document.getElementById('updbtn').onclick=()=>{
- if(waitingWorker){ waitingWorker.postMessage('skip'); }
- setTimeout(()=>location.reload(),120);
- };
- let refreshed=false;
- navigator.serviceWorker.addEventListener('controllerchange',()=>{
- if(refreshed) return; refreshed=true;
- if(!waitingWorker) location.reload();
+ navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister())).catch(()=>{});
+ if(window.caches && caches.keys) caches.keys().then(ks=>ks.forEach(k=>{ if(k.indexOf('eq-paper')===0) caches.delete(k); })).catch(()=>{});
  });
 }
 
